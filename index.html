@@ -26,6 +26,42 @@
     />
     <title>密尺 — 密碼生成器</title>
     <link rel="icon" href="./favicon.svg" />
+    <!-- Google tag (gtag.js) -->
+    <script>
+      (function () {
+        var host = location.hostname;
+        var isLocal =
+          location.protocol === 'file:' ||
+          !host ||
+          host === 'localhost' ||
+          host === '0.0.0.0' ||
+          host === '::1' ||
+          host === '[::1]' ||
+          /\.(localhost|local)$/i.test(host) ||
+          /^127\./.test(host) ||
+          /^10\./.test(host) ||
+          /^192\.168\./.test(host) ||
+          /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+        if (isLocal) return;
+
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () {
+          window.dataLayer.push(arguments);
+        };
+        window.gtag('js', new Date());
+        window.gtag('config', 'G-LH1937GBHW', {
+          page_location: location.origin + location.pathname,
+          page_title: document.title,
+          allow_google_signals: false,
+          allow_ad_personalization_signals: false,
+        });
+
+        var script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://www.googletagmanager.com/gtag/js?id=G-LH1937GBHW';
+        document.head.appendChild(script);
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>
