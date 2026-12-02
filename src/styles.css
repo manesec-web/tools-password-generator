@@ -60,6 +60,11 @@ body,
   min-height: 100%;
 }
 
+html,
+body {
+  touch-action: manipulation;
+}
+
 body {
   background:
     radial-gradient(ellipse at top, var(--glow), transparent 46%),
