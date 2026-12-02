@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "密尺",
+  "kind": "website",
+  "stack": ["vue3", "vite"],
+  "request": "密碼生成器。電腦與手機都可用。複製按鈕依類別與強度由低到高排列。點擊後寫入 IndexedDB，並有面板可查看已保存的密碼。",
+  "status": "ready",
+  "entry": "index.html",
+  "run": "npm run dev",
+  "check": "npm test",
+  "headless": "npm run generate",
+  "inspiredBy": "https://github.com/storytold/craft-anything"
+}
