@@ -9,7 +9,7 @@
 - **字元分色與強度標示**：大寫、小寫、數字與特殊符號各自以不同顏色呈現，降低抄寫與辨識錯誤；每格皆標示以熵值計算的強度（`bits`）。
 - **本機已保存面板**：支援依類別篩選、單筆顯示／隱藏、再次複製、單筆刪除與二次確認清空。寬度 `960px` 以上固定顯示在右側，較窄螢幕與手機版（`360px` 起）可從「已保存」按鈕以抽屜方式展開。
 - **淺色與深色主題**：未手動設定時自動跟隨系統外觀，切換後會儲存在 `localStorage`（`mishu-theme`）。
-- **手機端禁止任意縮放**：透過 `viewport`（`maximum-scale=1, user-scalable=no`）與 `touch-action: manipulation` 固定手機端顯示比例，避免快速點擊時誤觸雙擊或雙指縮放，同時維持正常捲動與點擊操作。
+- **手機端禁止任意縮放**：透過 `viewport`（`maximum-scale=1, user-scalable=no`）、`touch-action: manipulation` 與 `src/browser/zoom-guard.js`（攔截手機端 `gesturestart`、`gesturechange` 與多指 `touchmove`）固定手機端顯示比例，避免快速點擊或雙指手勢誤觸縮放，同時維持正常單指捲動與點擊操作。
 - **加密級亂數**：完全使用 `crypto.getRandomValues`（搭配拒絕採樣避免模數偏差），不使用 `Math.random`。
 
 ## 密碼類別

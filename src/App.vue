@@ -8,6 +8,7 @@ import { generatePassword } from './domain/generate.js';
 import { formatBits } from './domain/format.js';
 import { copyText } from './browser/copy.js';
 import { addEntry, clearEntries, deleteEntry, listEntries } from './browser/vault.js';
+import { installMobileZoomGuard } from './browser/zoom-guard.js';
 
 const entries = ref([]);
 const filterId = ref('all');
@@ -46,6 +47,7 @@ let recopyTimer = 0;
 let clockTimer = 0;
 let media;
 let schemeMedia;
+let stopZoomGuard = null;
 
 function storedTheme() {
   try {
@@ -149,6 +151,7 @@ watch([overlay, vaultOpen], ([isOverlay, isOpen]) => {
 });
 
 onMounted(async () => {
+  stopZoomGuard = installMobileZoomGuard();
   media = window.matchMedia('(max-width: 959px)');
   syncOverlay();
   media.addEventListener('change', syncOverlay);
@@ -167,6 +170,8 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  stopZoomGuard?.();
+  stopZoomGuard = null;
   media?.removeEventListener('change', syncOverlay);
   schemeMedia?.removeEventListener('change', syncSystemTheme);
   window.clearTimeout(toastTimer);

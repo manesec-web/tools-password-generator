@@ -31,7 +31,7 @@ npm run preview      # http://127.0.0.1:4173
 3. 點預設格會產生、複製，並新增一筆 IndexedDB，且新保存的項目預設展開顯示。從「已保存」或「再複製」複製時，不要再寫入一筆。在預設格上按右鍵只換掉那一格畫面上的密碼。
 4. 密碼只放在這個瀏覽器的 IndexedDB（`tools-password-generator`），沒有後端，也沒有加密。不要加帳號或上傳。
 5. 介面文字用繁體中文。
-6. 寬度 360px 時按鈕維持直向可點；960px 以上「已保存」固定在右側。這個斷點寫在 `src/styles.css` 與 `src/App.vue` 的 `matchMedia`，兩邊要一起改。手機端不允許任意縮放：`index.html` 的 viewport meta 維持 `maximum-scale=1, user-scalable=no`，且 `src/styles.css` 在 `html, body` 設定 `touch-action: manipulation`。
+6. 寬度 360px 時按鈕維持直向可點；960px 以上「已保存」固定在右側。這個斷點寫在 `src/styles.css` 與 `src/App.vue` 的 `matchMedia`，兩邊要一起改。手機端不允許任意縮放：`index.html` 的 viewport meta 維持 `maximum-scale=1, user-scalable=no`，`src/styles.css` 在 `html, body` 設定 `touch-action: manipulation`，並透過 `src/browser/zoom-guard.js` 攔截手機端的 `gesturestart`、`gesturechange` 與多指 `touchmove`。
 7. 顏色、間距、圓角用 `src/styles.css` 的 token，不要在元件裡散落新的色碼，除非是強度計量那條隨 `--p` 變化的 hsl。淺／深色主題透過 `data-theme` 與 `localStorage`（`mishu-theme`）同步，`index.html` 啟動腳本與 `src/App.vue` 需保持一致。
 8. 不要另加 UI 框架。狀態放在 `App.vue` 就夠了。
 

@@ -6,6 +6,11 @@ import { categories, presetById, presets } from '../src/domain/catalog.js';
 import { generatePassword } from '../src/domain/generate.js';
 import { characterClass } from '../src/domain/format.js';
 import { WORDS } from '../src/domain/words.js';
+import {
+  detectMobile,
+  installMobileZoomGuard,
+  isMobileDevice,
+} from '../src/browser/zoom-guard.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const ambiguous = new Set(['0', 'O', 'o', '1', 'I', 'l']);
@@ -106,5 +111,106 @@ assert.match(one.stdout.trim(), /^\d{6}$/);
 const missing = runGenerate(['nope']);
 assert.notEqual(missing.status, 0);
 assert.match(missing.stderr, /unknown preset/);
+
+assert.equal(isMobileDevice({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)' }), true);
+assert.equal(isMobileDevice({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari/537.36' }), true);
+assert.equal(isMobileDevice({ userAgentDataMobile: true }), true);
+assert.equal(isMobileDevice({ coarseHoverNone: true }), true);
+assert.equal(
+  isMobileDevice({
+    coarseHoverNone: false,
+    userAgentDataMobile: false,
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+  }),
+  false,
+);
+assert.equal(detectMobile(undefined), false);
+
+{
+  const listeners = new Map();
+  const mockDoc = {
+    addEventListener(type, listener, options) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add({ listener, options });
+    },
+    removeEventListener(type, listener) {
+      const set = listeners.get(type);
+      if (!set) return;
+      for (const entry of set) {
+        if (entry.listener === listener) set.delete(entry);
+      }
+    },
+  };
+  const dispatch = (type, event) => {
+    for (const entry of listeners.get(type) ?? []) {
+      entry.listener(event);
+    }
+  };
+  const createEvent = (overrides = {}) => {
+    let prevented = false;
+    return {
+      cancelable: true,
+      preventDefault() {
+        prevented = true;
+      },
+      get prevented() {
+        return prevented;
+      },
+      ...overrides,
+    };
+  };
+
+  const mobileWin = {
+    matchMedia: () => ({ matches: true }),
+    navigator: { userAgent: 'iPhone' },
+  };
+  const cleanupMobile = installMobileZoomGuard(mockDoc, mobileWin);
+
+  for (const eventName of ['gesturestart', 'gesturechange', 'touchmove']) {
+    const entries = [...(listeners.get(eventName) ?? [])];
+    assert.equal(entries.length, 1);
+    assert.deepEqual(entries[0].options, { passive: false });
+  }
+
+  const gs = createEvent();
+  dispatch('gesturestart', gs);
+  assert.equal(gs.prevented, true);
+
+  const gc = createEvent();
+  dispatch('gesturechange', gc);
+  assert.equal(gc.prevented, true);
+
+  const twoFinger = createEvent({ touches: { length: 2 } });
+  dispatch('touchmove', twoFinger);
+  assert.equal(twoFinger.prevented, true);
+
+  const oneFinger = createEvent({ touches: { length: 1 } });
+  dispatch('touchmove', oneFinger);
+  assert.equal(oneFinger.prevented, false);
+
+  const nonCancelable = createEvent({ cancelable: false, touches: { length: 2 } });
+  dispatch('touchmove', nonCancelable);
+  assert.equal(nonCancelable.prevented, false);
+
+  cleanupMobile();
+  assert.equal(listeners.get('gesturestart').size, 0);
+  assert.equal(listeners.get('gesturechange').size, 0);
+  assert.equal(listeners.get('touchmove').size, 0);
+
+  const desktopWin = {
+    matchMedia: () => ({ matches: false }),
+    navigator: { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' },
+  };
+  const cleanupDesktop = installMobileZoomGuard(mockDoc, desktopWin);
+  const desktopGs = createEvent();
+  dispatch('gesturestart', desktopGs);
+  assert.equal(desktopGs.prevented, false);
+
+  const desktopTwoFinger = createEvent({ touches: { length: 2 } });
+  dispatch('touchmove', desktopTwoFinger);
+  assert.equal(desktopTwoFinger.prevented, false);
+
+  cleanupDesktop();
+}
 
 console.log(`ok ${presets.length} presets`);
