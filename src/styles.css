@@ -645,20 +645,6 @@ h2 {
   opacity: 0.68;
 }
 
-.preset.is-last {
-  border-color: var(--ok);
-  background: var(--card-hover);
-  animation: copy-pulse 520ms var(--ease-out);
-}
-
-.preset.is-last::after {
-  animation: card-sheen 560ms var(--ease-out);
-}
-
-.preset.is-last .preset-action {
-  color: var(--ok);
-}
-
 .preset.is-rerolled {
   animation: card-reroll 320ms var(--ease-spring);
 }
@@ -936,6 +922,9 @@ html::-webkit-scrollbar-thumb:hover,
   --class-lower: #9ec0f5;
   --class-digit: #8ed4ad;
   --class-symbol: #e7b0ee;
+  --vault-highlight: #f0a07a;
+  --vault-highlight-bg: rgba(240, 160, 122, 0.14);
+  --vault-highlight-ring: rgba(240, 160, 122, 0.36);
   color-scheme: dark;
 }
 
@@ -967,8 +956,19 @@ html::-webkit-scrollbar-corner,
 }
 
 .entry {
-  padding: 14px 0;
+  padding: 14px 10px;
+  margin: 0 -10px;
+  border-radius: 10px;
   border-bottom: 1px solid var(--vault-line);
+  transition:
+    background-color var(--t-med) var(--ease-out),
+    box-shadow var(--t-med) var(--ease-out);
+}
+
+.entry.is-highlighted {
+  background: var(--vault-highlight-bg);
+  box-shadow: inset 3px 0 0 var(--vault-highlight);
+  animation: entry-highlight 620ms var(--ease-out);
 }
 
 .entry-head {
@@ -1186,21 +1186,23 @@ html::-webkit-scrollbar-corner,
   }
 }
 
-@keyframes copy-pulse {
-  0% {
-    box-shadow: inset 4px 0 0 var(--stripe), 0 0 0 0 var(--ok-ring);
-  }
-  100% {
-    box-shadow: inset 4px 0 0 var(--stripe), 0 0 0 10px transparent;
-  }
-}
-
 @keyframes latest-pulse {
   0% {
     box-shadow: var(--shadow), 0 0 0 0 var(--ok-ring);
   }
   100% {
     box-shadow: var(--shadow), 0 0 0 10px transparent;
+  }
+}
+
+@keyframes entry-highlight {
+  0% {
+    background: var(--vault-highlight-ring);
+    box-shadow: inset 3px 0 0 var(--vault-highlight), 0 0 0 0 var(--vault-highlight-ring);
+  }
+  100% {
+    background: var(--vault-highlight-bg);
+    box-shadow: inset 3px 0 0 var(--vault-highlight), 0 0 0 6px transparent;
   }
 }
 

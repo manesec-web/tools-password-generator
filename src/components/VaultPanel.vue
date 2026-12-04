@@ -9,6 +9,7 @@ const props = defineProps({
   categories: { type: Array, required: true },
   filterId: { type: String, required: true },
   revealed: { type: Object, required: true },
+  highlightedId: { type: String, default: '' },
   overlay: { type: Boolean, required: true },
   open: { type: Boolean, required: true },
   now: { type: Number, required: true },
@@ -48,6 +49,19 @@ watch(
     if (!isDialog) return;
     await nextTick();
     closeButton.value?.focus();
+  },
+);
+
+watch(
+  [() => props.highlightedId, () => props.open],
+  async ([id, isOpen]) => {
+    if (!id) return;
+    if (props.overlay && !isOpen) return;
+    await nextTick();
+    const items = panel.value?.querySelectorAll('.entry[data-entry-id]') ?? [];
+    const target = [...items].find((item) => item.dataset.entryId === id);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
   },
 );
 
@@ -160,7 +174,13 @@ function mask() {
         {{ entries.length === 0 ? '還沒有保存的密碼。點任一格，就會複製並出現在這裡。' : '這一類還沒有保存。' }}
       </p>
       <TransitionGroup v-else name="entry-list" tag="ol" class="vault-entries">
-        <li v-for="entry in shown" :key="entry.id" class="entry">
+        <li
+          v-for="entry in shown"
+          :key="entry.id"
+          :data-entry-id="entry.id"
+          class="entry"
+          :class="{ 'is-highlighted': highlightedId === entry.id }"
+        >
           <div class="entry-head">
             <span class="entry-cat">{{ entry.categoryName }}</span>
             <span class="entry-label">{{ entry.label }}</span>

@@ -4,7 +4,7 @@ import PasswordText from './components/PasswordText.vue';
 import PresetBoard from './components/PresetBoard.vue';
 import VaultPanel from './components/VaultPanel.vue';
 import { categories, presets } from './domain/catalog.js';
-import { generatePassword } from './domain/generate.js';
+import { findDuplicateEntry, generateNextPassword, generatePassword, resolvePickedPassword } from './domain/generate.js';
 import { formatBits } from './domain/format.js';
 import { copyText } from './browser/copy.js';
 import { addEntry, clearEntries, deleteEntry, listEntries } from './browser/vault.js';
@@ -18,12 +18,12 @@ const toast = ref('');
 const toastKey = ref(0);
 const last = ref(null);
 const pending = ref({});
-const flashedId = ref('');
 const rerolledId = ref('');
 const refreshSpin = ref(false);
 const latestPulsed = ref(false);
 const recopied = ref(false);
 const revealed = ref({});
+const highlightedId = ref('');
 const samples = ref({});
 const now = ref(Date.now());
 const nextRefreshAt = ref(Date.now() + 30_000);
@@ -39,12 +39,13 @@ const secondsLeft = computed(() => {
 const refreshProgress = computed(() => Math.max(0, Math.min(1, secondsLeft.value / 30)));
 
 let toastTimer = 0;
-let flashTimer = 0;
 let rerollTimer = 0;
 let refreshSpinTimer = 0;
 let latestPulseTimer = 0;
 let recopyTimer = 0;
 let clockTimer = 0;
+let highlightTimer = 0;
+let highlightFrame = 0;
 let media;
 let schemeMedia;
 let stopZoomGuard = null;
@@ -91,6 +92,35 @@ function notify(text) {
   }, 2800);
 }
 
+function clearHighlight() {
+  highlightedId.value = '';
+  window.clearTimeout(highlightTimer);
+  window.cancelAnimationFrame(highlightFrame);
+}
+
+function highlightEntry(id) {
+  clearHighlight();
+  highlightFrame = window.requestAnimationFrame(() => {
+    highlightFrame = window.requestAnimationFrame(() => {
+      highlightedId.value = id;
+      highlightTimer = window.setTimeout(() => {
+        if (highlightedId.value === id) highlightedId.value = '';
+      }, 2200);
+    });
+  });
+}
+
+function animateReroll(presetId) {
+  rerolledId.value = '';
+  window.clearTimeout(rerollTimer);
+  nextTick(() => {
+    rerolledId.value = presetId;
+    rerollTimer = window.setTimeout(() => {
+      if (rerolledId.value === presetId) rerolledId.value = '';
+    }, 360);
+  });
+}
+
 function syncOverlay() {
   overlay.value = media.matches;
 }
@@ -129,14 +159,7 @@ function refreshPreset(preset) {
   if (pending.value[preset.id]) return;
   try {
     samples.value = { ...samples.value, [preset.id]: generatePassword(preset) };
-    rerolledId.value = '';
-    window.clearTimeout(rerollTimer);
-    nextTick(() => {
-      rerolledId.value = preset.id;
-      rerollTimer = window.setTimeout(() => {
-        if (rerolledId.value === preset.id) rerolledId.value = '';
-      }, 360);
-    });
+    animateReroll(preset.id);
   } catch {
     notify('產生失敗。');
   }
@@ -175,16 +198,18 @@ onBeforeUnmount(() => {
   media?.removeEventListener('change', syncOverlay);
   schemeMedia?.removeEventListener('change', syncSystemTheme);
   window.clearTimeout(toastTimer);
-  window.clearTimeout(flashTimer);
   window.clearTimeout(rerollTimer);
   window.clearTimeout(refreshSpinTimer);
   window.clearTimeout(latestPulseTimer);
   window.clearTimeout(recopyTimer);
   window.clearInterval(clockTimer);
+  clearHighlight();
   lockBody(false);
 });
 
-function resultMessage(copied, saved) {
+function resultMessage(copied, saved, duplicate = false) {
+  if (duplicate && copied) return '已複製，這組密碼已存在，沒有重複保存。';
+  if (duplicate) return '這組密碼已存在，沒有重複保存。剪貼簿無法使用，請在上方手動複製。';
   if (copied && saved) return '已複製，並保存到保險庫。';
   if (copied) return '已複製，但沒有保存成功。';
   if (saved) return '已保存。剪貼簿無法使用，請在上方手動複製。';
@@ -196,28 +221,43 @@ async function onPick(preset) {
   pending.value = { ...pending.value, [preset.id]: true };
   let password = '';
   try {
-    password = generatePassword(preset);
+    password = resolvePickedPassword(preset, samples.value[preset.id]);
   } catch {
     notify('產生失敗。');
     pending.value = { ...pending.value, [preset.id]: false };
     return;
   }
 
+  if (samples.value[preset.id] !== password) {
+    samples.value = { ...samples.value, [preset.id]: password };
+  }
+
+  const existing = findDuplicateEntry(entries.value, password);
+  const duplicate = Boolean(existing);
   let saved = false;
-  try {
-    const entry = await addEntry({
-      password,
-      presetId: preset.id,
-      label: preset.label,
-      categoryId: preset.categoryId,
-      categoryName: preset.categoryName,
-      bits: preset.bits,
-    });
-    entries.value = [entry, ...entries.value];
-    revealed.value = { ...revealed.value, [entry.id]: true };
-    saved = true;
-  } catch {
-    saved = false;
+  if (existing) {
+    if (filterId.value !== 'all' && filterId.value !== existing.categoryId) {
+      filterId.value = 'all';
+    }
+    revealed.value = { ...revealed.value, [existing.id]: true };
+    highlightEntry(existing.id);
+  } else {
+    clearHighlight();
+    try {
+      const entry = await addEntry({
+        password,
+        presetId: preset.id,
+        label: preset.label,
+        categoryId: preset.categoryId,
+        categoryName: preset.categoryName,
+        bits: preset.bits,
+      });
+      entries.value = [entry, ...entries.value];
+      revealed.value = { ...revealed.value, [entry.id]: true };
+      saved = true;
+    } catch {
+      saved = false;
+    }
   }
 
   let copied = false;
@@ -228,7 +268,6 @@ async function onPick(preset) {
     copied = false;
   }
 
-  samples.value = { ...samples.value, [preset.id]: password };
   last.value = {
     password,
     label: preset.label,
@@ -237,22 +276,24 @@ async function onPick(preset) {
     presetId: preset.id,
     copied,
     saved,
+    duplicate,
   };
-  flashedId.value = '';
-  window.clearTimeout(flashTimer);
   latestPulsed.value = false;
   window.clearTimeout(latestPulseTimer);
   nextTick(() => {
-    flashedId.value = preset.id;
     latestPulsed.value = true;
-    flashTimer = window.setTimeout(() => {
-      if (flashedId.value === preset.id) flashedId.value = '';
-    }, 1600);
     latestPulseTimer = window.setTimeout(() => {
       latestPulsed.value = false;
     }, 540);
   });
-  notify(resultMessage(copied, saved));
+  notify(resultMessage(copied, saved, duplicate));
+  try {
+    const nextPassword = generateNextPassword(preset, password);
+    samples.value = { ...samples.value, [preset.id]: nextPassword };
+    animateReroll(preset.id);
+  } catch {
+    // 產生失敗時保留目前這一組，避免卡片空白。
+  }
   pending.value = { ...pending.value, [preset.id]: false };
 }
 
@@ -288,6 +329,7 @@ async function onRemove(id) {
   try {
     await deleteEntry(id);
     entries.value = entries.value.filter((entry) => entry.id !== id);
+    if (highlightedId.value === id) clearHighlight();
     if (revealed.value[id]) {
       const next = { ...revealed.value };
       delete next[id];
@@ -308,6 +350,7 @@ async function onClear() {
     await clearEntries();
     entries.value = [];
     revealed.value = {};
+    clearHighlight();
     notify('已清空。');
   } catch {
     notify('清空失敗。');
@@ -401,8 +444,8 @@ function closeVault() {
       <p class="lede">
         <span>每一格都顯示密碼。</span>
         <span>每 30 秒全部換新。</span>
-        <span>點一下會產生新的一組。</span>
-        <span>複製到剪貼簿，並保存到這個瀏覽器。</span>
+        <span>點一下複製並保存那一格的密碼。</span>
+        <span>保存後會自動切換成新的一張。</span>
         <span>右鍵只換這一格的密碼。</span>
         <span>常見組合在最上面，其餘由強到弱。</span>
         <span>格上的 bits 是強度。</span>
@@ -418,14 +461,14 @@ function closeVault() {
       <Transition name="latest-pop">
         <section v-if="last" class="latest" :class="{ 'is-pulsed': latestPulsed }" aria-labelledby="latest-title">
           <div class="latest-copy">
-            <p id="latest-title" class="eyebrow">剛剛產生</p>
+            <p id="latest-title" class="eyebrow">剛剛選取</p>
             <p class="latest-meta">{{ last.categoryName }} · {{ last.label }} · {{ formatBits(last.bits) }}</p>
           </div>
           <p :key="last.password" class="latest-pass"><PasswordText :text="last.password" /></p>
           <div class="latest-row">
             <p class="latest-state">
               {{ last.copied ? '已放入剪貼簿。' : '剪貼簿無法使用，請選取上面的密碼。' }}
-              {{ last.saved ? '已寫進已保存。' : '沒有寫進已保存。' }}
+              {{ last.duplicate ? '已在已保存中，沒有重複保存。' : last.saved ? '已寫進已保存。' : '沒有寫進已保存。' }}
             </p>
             <button type="button" class="ghost" :class="{ 'is-copied': recopied }" @click="copyLatest">
               {{ recopied ? '✓ 已複製' : '再複製' }}
@@ -437,7 +480,6 @@ function closeVault() {
       <PresetBoard
         :categories="categories"
         :pending="pending"
-        :flashed-id="flashedId"
         :rerolled-id="rerolledId"
         :samples="samples"
         @pick="onPick"
@@ -460,6 +502,7 @@ function closeVault() {
       :categories="categories"
       :filter-id="filterId"
       :revealed="revealed"
+      :highlighted-id="highlightedId"
       :overlay="overlay"
       :open="vaultOpen"
       :now="now"

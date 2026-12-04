@@ -62,3 +62,25 @@ export function generatePassword(preset) {
   }
   return shuffle(characters).join('');
 }
+
+export function resolvePickedPassword(preset, shownPassword, generate = generatePassword) {
+  if (typeof shownPassword === 'string' && shownPassword.length > 0) {
+    return shownPassword;
+  }
+  return generate(preset);
+}
+
+export function findDuplicateEntry(entries, password) {
+  if (!Array.isArray(entries) || typeof password !== 'string' || password.length === 0) {
+    return null;
+  }
+  return entries.find((entry) => entry?.password === password) ?? null;
+}
+
+export function generateNextPassword(preset, previousPassword, generate = generatePassword) {
+  let next = generate(preset);
+  for (let attempt = 0; attempt < 5 && next === previousPassword; attempt += 1) {
+    next = generate(preset);
+  }
+  return next;
+}

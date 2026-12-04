@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { categories, presetById, presets } from '../src/domain/catalog.js';
-import { generatePassword } from '../src/domain/generate.js';
+import { findDuplicateEntry, generateNextPassword, generatePassword, resolvePickedPassword } from '../src/domain/generate.js';
 import { characterClass } from '../src/domain/format.js';
 import { WORDS } from '../src/domain/words.js';
 import {
@@ -91,6 +91,48 @@ for (const preset of presets) {
 
 assert.equal(presetById('missing'), null);
 assert.equal(presetById('digits-4').length, 4);
+
+{
+  const digits6 = presetById('digits-6');
+  let generatedCalls = 0;
+  const picked = resolvePickedPassword(digits6, '123456', () => {
+    generatedCalls += 1;
+    return '000000';
+  });
+  assert.equal(picked, '123456');
+  assert.equal(generatedCalls, 0);
+
+  assert.match(resolvePickedPassword(digits6, ''), /^\d{6}$/);
+  assert.match(resolvePickedPassword(digits6, undefined), /^\d{6}$/);
+
+  const savedEntries = [
+    { id: 'e1', password: 'alpha' },
+    { id: 'e2', password: 'beta' },
+  ];
+  assert.equal(findDuplicateEntry(savedEntries, 'beta')?.id, 'e2');
+  assert.equal(findDuplicateEntry(savedEntries, 'bet'), null);
+  assert.equal(findDuplicateEntry(savedEntries, 'gamma'), null);
+  assert.equal(findDuplicateEntry([], 'alpha'), null);
+  assert.equal(findDuplicateEntry(savedEntries, ''), null);
+
+  let nextCalls = 0;
+  const swapped = generateNextPassword(digits6, '123456', () => {
+    nextCalls += 1;
+    return nextCalls === 1 ? '123456' : '654321';
+  });
+  assert.equal(swapped, '654321');
+  assert.equal(nextCalls, 2);
+
+  let boundedCalls = 0;
+  const bounded = generateNextPassword(digits6, '111111', () => {
+    boundedCalls += 1;
+    return '111111';
+  });
+  assert.equal(bounded, '111111');
+  assert.equal(boundedCalls, 6);
+
+  assert.match(generateNextPassword(digits6, '000000'), /^\d{6}$/);
+}
 
 function runGenerate(args) {
   return spawnSync(process.execPath, ['scripts/generate.mjs', ...args], {

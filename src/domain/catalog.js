@@ -46,7 +46,7 @@ function category(id, name, blurb, presetList) {
 }
 
 export const categories = [
-  category('common', '常見密碼組合', '網站最常要求的幾種。點一下就產生、複製，並保存。', [
+  category('common', '常見密碼組合', '網站最常要求的幾種。點一下就複製並保存。', [
     chars('common-symbol-8', '8 位含符號', 8, FULL, [LOWER, UPPER, DIGITS, SYMBOLS]),
     chars('common-symbol-12', '12 位含符號', 12, FULL, [LOWER, UPPER, DIGITS, SYMBOLS]),
     chars('common-alnum-10', '10 位字母數字', 10, ALNUM, [LOWER, UPPER, DIGITS]),

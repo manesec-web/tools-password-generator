@@ -28,7 +28,7 @@ npm run preview      # http://127.0.0.1:4173
 
 1. 常見密碼組合固定在最上面，方便直接複製。其餘類別由該類最弱的一格決定，必須由高到低：含特殊符號、易讀、字母 + 數字、純字母、好記詞組、純數字。類別裡面的格子保持寫入順序，不另外重排。`npm test` 會擋下打亂的類別順序。
 2. 產生密碼只用 `crypto.getRandomValues`。不要用 `Math.random`。
-3. 點預設格會產生、複製，並新增一筆 IndexedDB，且新保存的項目預設展開顯示。從「已保存」或「再複製」複製時，不要再寫入一筆。在預設格上按右鍵只換掉那一格畫面上的密碼。
+3. 點預設格會複製該格目前顯示的密碼，並新增一筆 IndexedDB（若該格尚未有顯示密碼才即時產生），且新保存的項目預設展開顯示；若該密碼已存在於「已保存」中，則不重複寫入，改為展開並高亮該筆既有項目。保存或高亮後，該預設格會以與按右鍵相同的換新動畫換上一組新密碼。從「已保存」或「再複製」複製時，不要再寫入一筆。在預設格上按右鍵只換掉那一格畫面上的密碼。
 4. 密碼只放在這個瀏覽器的 IndexedDB（`tools-password-generator`），沒有後端，也沒有加密。不要加帳號或上傳。
 5. 介面文字用繁體中文。
 6. 寬度 360px 時按鈕維持直向可點；960px 以上「已保存」固定在右側。這個斷點寫在 `src/styles.css` 與 `src/App.vue` 的 `matchMedia`，兩邊要一起改。手機端不允許任意縮放：`index.html` 的 viewport meta 維持 `maximum-scale=1, user-scalable=no`，`src/styles.css` 在 `html, body` 設定 `touch-action: manipulation`，並透過 `src/browser/zoom-guard.js` 攔截手機端的 `gesturestart`、`gesturechange` 與多指 `touchmove`。

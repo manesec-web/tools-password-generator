@@ -5,7 +5,6 @@ import PasswordText from './PasswordText.vue';
 defineProps({
   categories: { type: Array, required: true },
   pending: { type: Object, required: true },
-  flashedId: { type: String, default: '' },
   rerolledId: { type: String, default: '' },
   samples: { type: Object, required: true },
 });
@@ -42,7 +41,7 @@ function rangeLabel(category) {
             :key="preset.id"
             type="button"
             class="preset"
-            :class="{ 'is-last': flashedId === preset.id, 'is-rerolled': rerolledId === preset.id }"
+            :class="{ 'is-rerolled': rerolledId === preset.id }"
             :style="{ '--p': strengthRatio(preset.bits) }"
             :disabled="pending[preset.id]"
             :aria-busy="pending[preset.id] ? 'true' : 'false'"
@@ -57,7 +56,7 @@ function rangeLabel(category) {
             <span class="preset-bits">{{ formatBits(preset.bits) }}</span>
             <span class="meter" aria-hidden="true"><span class="meter-fill"></span></span>
             <span class="preset-action">
-              <strong>{{ pending[preset.id] ? '處理中' : flashedId === preset.id ? '✓ 已複製' : '複製並保存' }}</strong>
+              <strong>{{ pending[preset.id] ? '處理中' : '複製並保存' }}</strong>
             </span>
           </button>
         </div>
