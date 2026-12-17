@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { X } from 'lucide-vue-next';
 import PasswordText from './components/PasswordText.vue';
 import PresetBoard from './components/PresetBoard.vue';
 import VaultPanel from './components/VaultPanel.vue';
@@ -7,8 +8,11 @@ import { categories, presets } from './domain/catalog.js';
 import { findDuplicateEntry, generateNextPassword, generatePassword, resolvePickedPassword } from './domain/generate.js';
 import { formatBits } from './domain/format.js';
 import { copyText } from './browser/copy.js';
+import { isInIframe } from './browser/iframe.js';
 import { addEntry, clearEntries, deleteEntry, listEntries } from './browser/vault.js';
 import { installMobileZoomGuard } from './browser/zoom-guard.js';
+
+const inIframe = isInIframe();
 
 const entries = ref([]);
 const filterId = ref('all');
@@ -425,7 +429,8 @@ function closeVault() {
               </Transition>
             </button>
             <a class="portal" href="/" aria-label="返回應用首頁" title="返回應用首頁">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
+              <X v-if="inIframe" :size="22" aria-hidden="true" />
+              <svg v-else viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="5" r="1" />
                 <circle cx="19" cy="5" r="1" />
                 <circle cx="5" cy="5" r="1" />

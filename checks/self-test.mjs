@@ -11,6 +11,7 @@ import {
   installMobileZoomGuard,
   isMobileDevice,
 } from '../src/browser/zoom-guard.js';
+import { isInIframe } from '../src/browser/iframe.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const ambiguous = new Set(['0', 'O', 'o', '1', 'I', 'l']);
@@ -253,6 +254,35 @@ assert.equal(detectMobile(undefined), false);
   assert.equal(desktopTwoFinger.prevented, false);
 
   cleanupDesktop();
+}
+
+{
+  assert.equal(isInIframe(undefined), false);
+  assert.equal(isInIframe({}), false);
+
+  const topWin = {};
+  topWin.self = topWin;
+  topWin.top = topWin;
+  assert.equal(isInIframe(topWin), false);
+
+  const parentWin = {};
+  const frameWin = { top: parentWin };
+  frameWin.self = frameWin;
+  assert.equal(isInIframe(frameWin), true);
+  assert.equal(isInIframe({ top: parentWin }), true);
+
+  const crossOriginWin = {
+    get top() {
+      throw new Error('Blocked a frame with origin');
+    },
+  };
+  assert.equal(isInIframe(crossOriginWin), true);
+
+  const appSource = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8');
+  assert.match(appSource, /<a\b[^>]*class="portal"[^>]*href="\/"/);
+  assert.equal(/<a\b[^>]*class="portal"[^>]*target="_blank"/.test(appSource), false);
+  assert.ok(appSource.includes('<X v-if="inIframe" :size="22" aria-hidden="true" />'));
+  assert.ok(appSource.includes('<svg v-else viewBox="0 0 24 24" aria-hidden="true">'));
 }
 
 console.log(`ok ${presets.length} presets`);
